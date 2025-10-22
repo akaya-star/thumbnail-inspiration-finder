@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>サムネイル・インスピレーション・ファインダー</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@19.2.0",
+    "react-dom": "https://esm.sh/react-dom@19.2.0",
+    "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime"
+  }
+}
+</script>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+          'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100">
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react';
+      import { createRoot } from 'react-dom/client';
+      
+      // アプリケーションのメインコンポーネント
+      const App = () => {
+        const [appState, setAppState] = React.useState('HOME');
+        const [thumbnailResults, setThumbnailResults] = React.useState([]);
+        const [uploadedImage, setUploadedImage] = React.useState(null);
+        const [errorMessage, setErrorMessage] = React.useState('');
+        const [isLoading, setIsLoading] = React.useState(false);
+
+        const toBase64 = (file) =>
+          new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = (error) => reject(error);
+          });
+
+        const handleImageUpload = async (file) => {
+          setAppState('LOADING');
+          setUploadedImage(URL.createObjectURL(file));
+          setIsLoading(true);
+
+          try {
+            const base64Image = await toBase64(file);
+            // ここでGemini APIを呼び出す代わりに、サンプルデータを返す
+            await new Promise(resolve => setTimeout(resolve, 2000)); // 2秒待機
+            
+            const mockResults = [
+              {
+                title: "サンプルサムネイル 1",
+                description: "これはサンプルのサムネイルです",
+                imageUrl: "https://via.placeholder.com/300x200/FF6B6B/FFFFFF?text=Sample+1",
+                similarity: 0.85
+              },
+              {
+                title: "サンプルサムネイル 2", 
+                description: "もう一つのサンプルサムネイルです",
+                imageUrl: "https://via.placeholder.com/300x200/4ECDC4/FFFFFF?text=Sample+2",
+                similarity: 0.78
+              },
+              {
+                title: "サンプルサムネイル 3",
+                description: "3番目のサンプルサムネイルです",
+                imageUrl: "https://via.placeholder.com/300x200/45B7D1/FFFFFF?text=Sample+3",
+                similarity: 0.72
+              }
+            ];
+            
+            setThumbnailResults(mockResults);
+            setAppState('RESULTS');
+          } catch (error) {
+            setErrorMessage(error.message || "不明なエラーが発生しました。");
+            setAppState('ERROR');
+          } finally {
+            setIsLoading(false);
+          }
+        };
+
+        const handleSearchAgain = () => {
+          setAppState('HOME');
+          setThumbnailResults([]);
+          setUploadedImage(null);
+          setErrorMessage('');
+        };
+
+        const HomeScreen = ({ onImageUpload }) => (
+          <div className="min-h-screen flex flex-col items-center justify-center p-8">
+            <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full text-center">
+              <h1 className="text-3xl font-bold text-gray-800 mb-6">
+                サムネイル・インスピレーション・ファインダー
+              </h1>
+              <p className="text-gray-600 mb-8">
+                画像をアップロードして、似たようなサムネイルを見つけましょう
+              </p>
+              <div className="space-y-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onImageUpload(file);
+                  }}
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <p className="text-sm text-gray-500">
+                  JPG、PNG、GIF形式の画像を選択してください
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+
+        const LoadingScreen = () => (
+          <div className="min-h-screen flex flex-col items-center justify-center">
+            <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+              <h2 className="text-xl font-semibold text-gray-800 mb-2">分析中...</h2>
+              <p className="text-gray-600">画像を分析して類似のサムネイルを検索しています</p>
+            </div>
+          </div>
+        );
+
+        const ResultsScreen = ({ results, uploadedImage, onSearchAgain }) => (
+          <div className="min-h-screen p-8">
+            <div className="max-w-6xl mx-auto">
+              <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 className="text-2xl font-bold text-gray-800 mb-4">分析結果</h2>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center space-x-4">
+                    <img 
+                      src={uploadedImage} 
+                      alt="アップロード画像" 
+                      className="w-20 h-20 object-cover rounded-lg"
+                    />
+                    <div>
+                      <h3 className="font-semibold text-gray-800">アップロードした画像</h3>
+                      <p className="text-sm text-gray-600">類似のサムネイルを検索中...</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={onSearchAgain}
+                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  >
+                    新しい画像を検索
+                  </button>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {results.map((result, index) => (
+                  <div key={index} className="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <img 
+                      src={result.imageUrl} 
+                      alt={result.title}
+                      className="w-full h-48 object-cover"
+                    />
+                    <div className="p-4">
+                      <h3 className="font-semibold text-gray-800 mb-2">{result.title}</h3>
+                      <p className="text-sm text-gray-600 mb-3">{result.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-blue-600 font-medium">
+                          類似度: {Math.round(result.similarity * 100)}%
+                        </span>
+                        <button className="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors">
+                          詳細を見る
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+        const ErrorScreen = ({ errorMessage, onRetry }) => (
+          <div className="min-h-screen flex flex-col items-center justify-center p-8">
+            <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full text-center">
+              <div className="text-red-500 text-6xl mb-4">⚠️</div>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">エラーが発生しました</h2>
+              <p className="text-gray-600 mb-6">{errorMessage}</p>
+              <button
+                onClick={onRetry}
+                className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              >
+                もう一度試す
+              </button>
+            </div>
+          </div>
+        );
+
+        const renderContent = () => {
+          switch (appState) {
+            case 'LOADING':
+              return React.createElement(LoadingScreen);
+            case 'RESULTS':
+              return React.createElement(ResultsScreen, { 
+                results: thumbnailResults, 
+                uploadedImage, 
+                onSearchAgain: handleSearchAgain 
+              });
+            case 'ERROR':
+              return React.createElement(ErrorScreen, { 
+                errorMessage, 
+                onRetry: handleSearchAgain 
+              });
+            case 'HOME':
+            default:
+              return React.createElement(HomeScreen, { onImageUpload: handleImageUpload });
+          }
+        };
+
+        return React.createElement('main', {
+          className: "min-h-screen flex flex-col items-center justify-center transition-all duration-500 overflow-y-auto"
+        }, React.createElement('div', {
+          className: "w-full h-screen"
+        }, renderContent()));
+      };
+
+      const rootElement = document.getElementById('root');
+      const root = createRoot(rootElement);
+      root.render(React.createElement(App));
+    </script>
+  </body>
+</html>
